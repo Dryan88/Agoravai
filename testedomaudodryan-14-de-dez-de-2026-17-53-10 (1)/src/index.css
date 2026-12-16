@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --app-bg: #F4FAF7;
+    --sidebar-bg: #FFFFFF;
+    --sidebar-text: #0F172A;
+    --sidebar-muted: #64748B;
+    --sidebar-hover: rgba(0, 107, 78, 0.06);
+    --sidebar-border: #E2ECE7;
+    --header-bg: rgba(255, 255, 255, 0.96);
+    --header-bg-solid: #FFFFFF;
+    --card-bg: #FFFFFF;
+    --card-border: #E2ECE7;
+    --surface-subtle: #F0F7F4;
+    --surface-hover: #E5F1EB;
+    --input-bg: #FFFFFF;
+    --title-color: #0F172A;
+    --body-color: #1E293B;
+    --muted-color: #64748B;
+    --brand-primary: #006B4E;
+    --brand-accent: #10B981;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--app-bg);
+    color: var(--body-color);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--app-bg);
+    color: var(--body-color);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  /* Prevent duplicate native password reveal icons (e.g. Microsoft Edge) alongside custom toggles */
+  input[type='password']::-ms-reveal,
+  input[type='password']::-ms-clear {
+    display: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dark theme harmonization so cards, inputs and typography adapt smoothly */
+:root[data-theme-mode="dark"] .bg-white,
+:root[data-theme-mode="dark"] .bg-white\/95,
+:root[data-theme-mode="dark"] .bg-white\/90 {
+  background-color: var(--card-bg) !important;
+}
+
+:root[data-theme-mode="dark"] .bg-white\/60,
+:root[data-theme-mode="dark"] .bg-white\/70 {
+  background-color: var(--surface-subtle) !important;
+}
+
+:root[data-theme-mode="dark"] .bg-slate-50,
+:root[data-theme-mode="dark"] .bg-slate-50\/60,
+:root[data-theme-mode="dark"] .bg-slate-50\/90,
+:root[data-theme-mode="dark"] .bg-\[\#FAFBFD\],
+:root[data-theme-mode="dark"] .bg-\[\#F7F7FA\],
+:root[data-theme-mode="dark"] .bg-\[\#F4F5FA\] {
+  background-color: var(--surface-subtle) !important;
+}
+
+:root[data-theme-mode="dark"] .bg-slate-100,
+:root[data-theme-mode="dark"] .hover\:bg-slate-100:hover,
+:root[data-theme-mode="dark"] .hover\:bg-slate-50:hover {
+  background-color: var(--surface-hover) !important;
+}
+
+:root[data-theme-mode="dark"] .border-slate-100,
+:root[data-theme-mode="dark"] .border-slate-200,
+:root[data-theme-mode="dark"] .border-slate-200\/70,
+:root[data-theme-mode="dark"] .border-slate-200\/75,
+:root[data-theme-mode="dark"] .border-slate-200\/80,
+:root[data-theme-mode="dark"] .border-slate-200\/90,
+:root[data-theme-mode="dark"] .border-slate-300 {
+  border-color: var(--card-border) !important;
+}
+
+:root[data-theme-mode="dark"] .text-slate-900,
+:root[data-theme-mode="dark"] .text-slate-800 {
+  color: var(--title-color) !important;
+}
+
+:root[data-theme-mode="dark"] .text-slate-700,
+:root[data-theme-mode="dark"] .text-slate-600 {
+  color: var(--body-color) !important;
+}
+
+:root[data-theme-mode="dark"] .text-slate-500,
+:root[data-theme-mode="dark"] .text-slate-400 {
+  color: var(--muted-color) !important;
+}
+
+:root[data-theme-mode="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+:root[data-theme-mode="dark"] select,
+:root[data-theme-mode="dark"] textarea {
+  background-color: var(--input-bg) !important;
+  color: var(--title-color) !important;
+  border-color: var(--card-border) !important;
+}
+
+:root[data-theme-mode="dark"] input::placeholder,
+:root[data-theme-mode="dark"] textarea::placeholder {
+  color: var(--muted-color) !important;
+}
+
+/* Clean custom scrollbar for horizontal kanban columns */
+.kanban-scroll::-webkit-scrollbar {
+  height: 8px;
+  width: 6px;
+}
+
+.kanban-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kanban-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
+
+.kanban-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}
+
+/* Lighter, smooth focus transition for typing containers (inputs, textareas, selects) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]),
+textarea,
+select {
+  transition: border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]):focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--tw-ring-color, var(--brand-primary)) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tw-ring-color, var(--brand-primary)) 14%, transparent),
+    0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+/* Interactive buttons enlarge smoothly on hover with a light click transition */
+button:not(:disabled):not([data-piece-card]),
+a[class*="rounded-"][class*="px-"]:not([data-no-btn-scale]) {
+  cursor: pointer;
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, backdrop-filter;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:not(:disabled):not([data-piece-card]):hover,
+a[class*="rounded-"][class*="px-"]:not([data-no-btn-scale]):hover {
+  scale: 1.035;
+}
+
+button.w-full:not(:disabled):not([data-piece-card]):hover,
+a.w-full[class*="rounded-"][class*="px-"]:not([data-no-btn-scale]):hover {
+  scale: 1.015;
+}
+
+button:not(:disabled):not([data-piece-card]):active,
+a[class*="rounded-"][class*="px-"]:not([data-no-btn-scale]):active {
+  scale: 0.992;
+  transition-duration: 140ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

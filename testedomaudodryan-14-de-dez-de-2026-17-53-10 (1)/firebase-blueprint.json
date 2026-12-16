@@ -1,0 +1,862 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Persistent workspace settings, team metadata, SLAs, channels, departments, and protocol counter.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "adminEmails": {
+          "type": "array",
+          "description": "Bounded list of verified admin emails (max 10)."
+        },
+        "teamEmails": {
+          "type": "array",
+          "description": "Bounded list of verified team Google emails (max 50)."
+        },
+        "nextNumber": {
+          "type": "number",
+          "description": "Monotonic protocol counter."
+        },
+        "configRevision": {
+          "type": "number",
+          "description": "Monotonic configuration revision."
+        },
+        "settingsUpdatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "brandWordmark": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "panelTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "websiteUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "internalSectorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "designTeamName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "agencyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "agencyShortName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "brandPrimaryColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "brandAccentColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "heroBannerIntervalSec": {
+          "type": "number"
+        },
+        "warningDaysThreshold": {
+          "type": "number"
+        },
+        "formTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "formDescription": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "formBannerTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "formBannerMessage": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "allowUrgentRequests": {
+          "type": "boolean"
+        },
+        "agencyAccessEnabled": {
+          "type": "boolean"
+        },
+        "members": {
+          "type": "array",
+          "description": "Sanitized team member metadata without password hashes or large avatar blobs (max 50)."
+        },
+        "serviceSlas": {
+          "type": "array",
+          "description": "Service SLA definitions (max 40)."
+        },
+        "clientDepartments": {
+          "type": "array",
+          "description": "Internal requesting departments (max 60)."
+        },
+        "channels": {
+          "type": "array",
+          "description": "Distribution channels (max 60)."
+        },
+        "statusLabels": {
+          "type": "object"
+        },
+        "defaultExternalApproverIds": {
+          "type": "array",
+          "description": "Default internal approver IDs (max 20)."
+        },
+        "corporateEmailDomains": {
+          "type": "array",
+          "description": "Allowed corporate email domains (max 30)."
+        },
+        "gmailAutomation": {
+          "type": "object"
+        },
+        "appearance": {
+          "type": "object",
+          "description": "Theme colors, surfaces, and display/body font selections."
+        },
+        "heroBannerMeta": {
+          "type": "array",
+          "description": "Hero banner IDs and titles (max 15)."
+        },
+        "cloudCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cloudUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerEmail",
+        "adminEmails",
+        "teamEmails",
+        "nextNumber",
+        "configRevision",
+        "companyName",
+        "brandWordmark",
+        "panelTitle",
+        "internalSectorName",
+        "designTeamName",
+        "agencyName",
+        "agencyShortName",
+        "brandPrimaryColor",
+        "brandAccentColor",
+        "members",
+        "serviceSlas",
+        "clientDepartments",
+        "channels",
+        "cloudCreatedAt",
+        "cloudUpdatedAt"
+      ]
+    },
+    "PrivateVault": {
+      "title": "PrivateVault",
+      "description": "Admin-only encrypted/hashed user login credentials and recovery hashes.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceOwnerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "credentials": {
+          "type": "object",
+          "description": "Map keyed by memberId containing passwordHash, mustChangePassword, recoveryCodeHash, recoveryCodeExpiresAt."
+        },
+        "cloudCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cloudUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceOwnerEmail",
+        "credentials",
+        "cloudCreatedAt",
+        "cloudUpdatedAt"
+      ]
+    },
+    "WorkspaceAsset": {
+      "title": "WorkspaceAsset",
+      "description": "Individual media asset (logo, form banner, hero banner slide, or member avatar) split per document to stay under 1MB.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["logo", "form_banner", "hero_banner", "avatar"]
+        },
+        "refId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 900000
+        },
+        "workspaceOwnerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "allowedEmails": {
+          "type": "array",
+          "description": "Team emails allowed to read this asset (max 50)."
+        },
+        "cloudCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cloudUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "dataUrl",
+        "workspaceOwnerEmail",
+        "allowedEmails",
+        "cloudCreatedAt",
+        "cloudUpdatedAt"
+      ]
+    },
+    "PieceRecord": {
+      "title": "PieceRecord",
+      "description": "Workflow piece / protocol record without inline large preview images.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "number": {
+          "type": "number"
+        },
+        "protocol": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dimensions": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["marketing", "agencia"]
+        },
+        "requesterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "requesterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "requesterEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "clientDepartment": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "assignedDesignId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "assignedDesignName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "assignmentReason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "isUrgent": {
+          "type": "boolean"
+        },
+        "urgencyReason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pedido_design",
+            "em_producao",
+            "aguardando_aprovacao",
+            "ajustes_pedidos",
+            "aprovado",
+            "aguardando_agencia",
+            "concluido",
+            "cancelado"
+          ]
+        },
+        "currentVersion": {
+          "type": "number"
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "briefing": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "copyText": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "approvalChain": {
+          "type": "array",
+          "description": "Approval steps (max 20)."
+        },
+        "currentApproverIndex": {
+          "type": "number"
+        },
+        "requiresAgencyApproval": {
+          "type": "boolean"
+        },
+        "agencyStatus": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "versions": {
+          "type": "array",
+          "description": "Version metadata (max 30)."
+        },
+        "history": {
+          "type": "array",
+          "description": "Audit history entries (max 250)."
+        },
+        "emailLogs": {
+          "type": "array",
+          "description": "Email dispatch logs (max 20)."
+        },
+        "designSyncedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "externalRequestId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "workspaceOwnerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "allowedEmails": {
+          "type": "array",
+          "description": "Team emails allowed to read this piece (max 50)."
+        },
+        "cloudCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cloudUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "number",
+        "protocol",
+        "title",
+        "format",
+        "channel",
+        "origin",
+        "requesterId",
+        "requesterName",
+        "status",
+        "currentVersion",
+        "dueDate",
+        "createdAt",
+        "updatedAt",
+        "briefing",
+        "approvalChain",
+        "currentApproverIndex",
+        "requiresAgencyApproval",
+        "versions",
+        "history",
+        "designSyncedAt",
+        "workspaceOwnerEmail",
+        "allowedEmails",
+        "cloudCreatedAt",
+        "cloudUpdatedAt"
+      ]
+    },
+    "PieceAsset": {
+      "title": "PieceAsset",
+      "description": "Preview image attachment for a specific piece version.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pieceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "version": {
+          "type": "number"
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 900000
+        },
+        "workspaceOwnerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "allowedEmails": {
+          "type": "array",
+          "description": "Team emails allowed to read this piece asset (max 50)."
+        },
+        "cloudCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cloudUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "pieceId",
+        "version",
+        "dataUrl",
+        "workspaceOwnerEmail",
+        "allowedEmails",
+        "cloudCreatedAt",
+        "cloudUpdatedAt"
+      ]
+    },
+    "PublicFormConfig": {
+      "title": "PublicFormConfig",
+      "description": "Non-PII public branding and intake form fields for internal sector requests.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "brandWordmark": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "internalSectorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "designTeamName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "websiteUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "brandPrimaryColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "brandAccentColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^#[0-9a-fA-F]{3,8}$"
+        },
+        "logoDataUrl": {
+          "type": "string",
+          "maxLength": 300000
+        },
+        "formTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "formDescription": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "formBannerImageUrl": {
+          "type": "string",
+          "maxLength": 650000
+        },
+        "formBannerTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "formBannerMessage": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "serviceSlas": {
+          "type": "array"
+        },
+        "clientDepartments": {
+          "type": "array"
+        },
+        "channels": {
+          "type": "array"
+        },
+        "allowUrgentRequests": {
+          "type": "boolean"
+        },
+        "corporateEmailDomains": {
+          "type": "array"
+        },
+        "defaultExternalApproverIds": {
+          "type": "array"
+        },
+        "approvers": {
+          "type": "array",
+          "description": "Non-PII display approver summaries (no emails/hashes)."
+        },
+        "appearance": {
+          "type": "object",
+          "description": "Theme colors, surfaces, and display/body font selections."
+        },
+        "cloudCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cloudUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerEmail",
+        "companyName",
+        "brandWordmark",
+        "internalSectorName",
+        "designTeamName",
+        "brandPrimaryColor",
+        "brandAccentColor",
+        "formTitle",
+        "formDescription",
+        "serviceSlas",
+        "clientDepartments",
+        "channels",
+        "allowUrgentRequests",
+        "defaultExternalApproverIds",
+        "approvers",
+        "cloudCreatedAt",
+        "cloudUpdatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit Firebase Auth UID allowlist for additional workspace administrators.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "cloudCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "cloudCreatedAt"]
+    },
+    "PublicRequest": {
+      "title": "PublicRequest",
+      "description": "Write-once public intake request submitted from ?form=solicitar across environments.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "enum": ["default"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "imported"]
+        },
+        "protocol": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dimensions": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "requesterCustomName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "requesterEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "clientDepartment": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "isUrgent": {
+          "type": "boolean"
+        },
+        "urgencyReason": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32
+        },
+        "briefing": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6000
+        },
+        "copyText": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "fileUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "previewImage": {
+          "type": "string",
+          "maxLength": 650000
+        },
+        "submittedAt": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "importedPieceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "importedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "cloudCreatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cloudUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "workspaceId",
+        "status",
+        "title",
+        "format",
+        "channel",
+        "requesterCustomName",
+        "requesterEmail",
+        "isUrgent",
+        "dueDate",
+        "briefing",
+        "submittedAt",
+        "cloudCreatedAt",
+        "cloudUpdatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Workspace settings, team member definitions, SLAs, channels, and protocol counter."
+    },
+    "/workspaces/{workspaceId}/private/{vaultId}": {
+      "schema": { "$ref": "#/entities/PrivateVault" },
+      "description": "Admin-only credentials vault holding salted scrypt password hashes and recovery code hashes."
+    },
+    "/workspaces/{workspaceId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/WorkspaceAsset" },
+      "description": "Individual media assets (logo, form banner, hero slides, member avatars) for the workspace."
+    },
+    "/workspaces/{workspaceId}/pieces/{pieceId}": {
+      "schema": { "$ref": "#/entities/PieceRecord" },
+      "description": "Persistent workflow pieces, approval chains, audit history, and email logs."
+    },
+    "/workspaces/{workspaceId}/pieceAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/PieceAsset" },
+      "description": "Piece version preview images split per document to respect the 1MB Firestore document limit."
+    },
+    "/publicConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PublicFormConfig" },
+      "description": "Non-PII public configuration for the external client request form."
+    },
+    "/publicRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PublicRequest" },
+      "description": "Public intake queue for ?form=solicitar submissions synced into the workspace."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Verified administrator UID registry."
+    }
+  }
+}

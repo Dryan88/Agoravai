@@ -1,0 +1,581 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() &&
+        request.auth.token.email is string &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'dryandantas7@gmail.com' ||
+        request.auth.token.email == 'mauriciopdas@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isWorkspaceAdmin(workspaceId) {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+        'adminEmails' in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data &&
+        request.auth.token.email in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.adminEmails
+      );
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isWorkspaceAdmin(workspaceId) || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+        'teamEmails' in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data &&
+        request.auth.token.email in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.teamEmails
+      );
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() >= 4 && val.size() <= 20 && val.matches('^#[0-9a-fA-F]{3,8}$');
+    }
+
+    function isValidFontName(val) {
+      return val is string && val.size() >= 1 && val.size() <= 80;
+    }
+
+    function isValidAppearance(app) {
+      return app is map &&
+        app.keys().hasAll([
+          'appBackgroundColor', 'sidebarBackgroundColor', 'sidebarTextColor',
+          'headerBackgroundColor', 'cardBackgroundColor', 'cardBorderColor',
+          'titleTextColor', 'bodyTextColor', 'mutedTextColor',
+          'displayFont', 'bodyFont'
+        ]) &&
+        app.keys().hasOnly([
+          'presetId', 'appBackgroundColor', 'sidebarBackgroundColor', 'sidebarTextColor',
+          'headerBackgroundColor', 'cardBackgroundColor', 'cardBorderColor',
+          'titleTextColor', 'bodyTextColor', 'mutedTextColor',
+          'displayFont', 'bodyFont'
+        ]) &&
+        (!('presetId' in app) || (app.presetId is string && app.presetId.size() <= 80)) &&
+        isValidHexColor(app.appBackgroundColor) &&
+        isValidHexColor(app.sidebarBackgroundColor) &&
+        isValidHexColor(app.sidebarTextColor) &&
+        isValidHexColor(app.headerBackgroundColor) &&
+        isValidHexColor(app.cardBackgroundColor) &&
+        isValidHexColor(app.cardBorderColor) &&
+        isValidHexColor(app.titleTextColor) &&
+        isValidHexColor(app.bodyTextColor) &&
+        isValidHexColor(app.mutedTextColor) &&
+        isValidFontName(app.displayFont) &&
+        isValidFontName(app.bodyFont);
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    function isValidMapList(listVal, maxItems) {
+      return listVal is list &&
+        listVal.size() <= maxItems &&
+        (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'cloudCreatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'cloudCreatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == uid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160;
+    }
+
+    function isValidWorkspace(data, workspaceId) {
+      return data.keys().hasAll([
+          'id', 'ownerEmail', 'adminEmails', 'teamEmails', 'nextNumber', 'configRevision',
+          'companyName', 'brandWordmark', 'panelTitle', 'internalSectorName', 'designTeamName',
+          'agencyName', 'agencyShortName', 'brandPrimaryColor', 'brandAccentColor',
+          'members', 'serviceSlas', 'clientDepartments', 'channels',
+          'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerEmail', 'adminEmails', 'teamEmails', 'nextNumber', 'configRevision',
+          'settingsUpdatedAt', 'companyName', 'brandWordmark', 'panelTitle', 'websiteUrl',
+          'internalSectorName', 'designTeamName', 'agencyName', 'agencyShortName',
+          'brandPrimaryColor', 'brandAccentColor', 'heroBannerIntervalSec', 'warningDaysThreshold',
+          'formTitle', 'formDescription', 'formBannerTitle', 'formBannerMessage',
+          'allowUrgentRequests', 'agencyAccessEnabled', 'members', 'serviceSlas',
+          'clientDepartments', 'channels', 'statusLabels', 'defaultExternalApproverIds',
+          'corporateEmailDomains', 'gmailAutomation', 'appearance', 'heroBannerMeta',
+          'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == workspaceId &&
+        data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 160 &&
+        isValidStringList(data.adminEmails, 10) &&
+        isValidStringList(data.teamEmails, 50) &&
+        data.nextNumber is number && data.nextNumber >= 1 &&
+        data.configRevision is number && data.configRevision >= 0 &&
+        (!('settingsUpdatedAt' in data) || (data.settingsUpdatedAt is string && data.settingsUpdatedAt.size() <= 64)) &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 140 &&
+        data.brandWordmark is string && data.brandWordmark.size() >= 1 && data.brandWordmark.size() <= 80 &&
+        data.panelTitle is string && data.panelTitle.size() >= 1 && data.panelTitle.size() <= 180 &&
+        (!('websiteUrl' in data) || (data.websiteUrl is string && data.websiteUrl.size() <= 500)) &&
+        data.internalSectorName is string && data.internalSectorName.size() >= 1 && data.internalSectorName.size() <= 100 &&
+        data.designTeamName is string && data.designTeamName.size() >= 1 && data.designTeamName.size() <= 100 &&
+        data.agencyName is string && data.agencyName.size() >= 1 && data.agencyName.size() <= 120 &&
+        data.agencyShortName is string && data.agencyShortName.size() >= 1 && data.agencyShortName.size() <= 80 &&
+        isValidHexColor(data.brandPrimaryColor) &&
+        isValidHexColor(data.brandAccentColor) &&
+        (!('heroBannerIntervalSec' in data) || (data.heroBannerIntervalSec is number && data.heroBannerIntervalSec >= 3 && data.heroBannerIntervalSec <= 60)) &&
+        (!('warningDaysThreshold' in data) || (data.warningDaysThreshold is number && data.warningDaysThreshold >= 0 && data.warningDaysThreshold <= 60)) &&
+        (!('formTitle' in data) || (data.formTitle is string && data.formTitle.size() >= 1 && data.formTitle.size() <= 200)) &&
+        (!('formDescription' in data) || (data.formDescription is string && data.formDescription.size() <= 1500)) &&
+        (!('formBannerTitle' in data) || (data.formBannerTitle is string && data.formBannerTitle.size() <= 200)) &&
+        (!('formBannerMessage' in data) || (data.formBannerMessage is string && data.formBannerMessage.size() <= 2000)) &&
+        (!('allowUrgentRequests' in data) || data.allowUrgentRequests is bool) &&
+        (!('agencyAccessEnabled' in data) || data.agencyAccessEnabled is bool) &&
+        isValidMapList(data.members, 50) &&
+        isValidMapList(data.serviceSlas, 40) &&
+        isValidStringList(data.clientDepartments, 60) &&
+        isValidStringList(data.channels, 60) &&
+        (!('statusLabels' in data) || data.statusLabels is map) &&
+        (!('defaultExternalApproverIds' in data) || isValidStringList(data.defaultExternalApproverIds, 20)) &&
+        (!('corporateEmailDomains' in data) || isValidStringList(data.corporateEmailDomains, 30)) &&
+        (!('gmailAutomation' in data) || data.gmailAutomation is map) &&
+        (!('appearance' in data) || isValidAppearance(data.appearance)) &&
+        (!('heroBannerMeta' in data) || isValidMapList(data.heroBannerMeta, 15));
+    }
+
+    function isValidPrivateVault(data, vaultId) {
+      return data.keys().hasAll(['id', 'workspaceOwnerEmail', 'credentials', 'cloudCreatedAt', 'cloudUpdatedAt']) &&
+        data.keys().hasOnly(['id', 'workspaceOwnerEmail', 'credentials', 'cloudCreatedAt', 'cloudUpdatedAt']) &&
+        isValidId(data.id) && data.id == vaultId &&
+        data.workspaceOwnerEmail is string && data.workspaceOwnerEmail.size() >= 3 && data.workspaceOwnerEmail.size() <= 160 &&
+        data.credentials is map;
+    }
+
+    function isValidWorkspaceAsset(data, assetId) {
+      return data.keys().hasAll([
+          'id', 'kind', 'dataUrl', 'workspaceOwnerEmail', 'allowedEmails', 'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'kind', 'refId', 'title', 'sortOrder', 'dataUrl',
+          'workspaceOwnerEmail', 'allowedEmails', 'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == assetId &&
+        data.kind in ['logo', 'form_banner', 'hero_banner', 'avatar'] &&
+        (!('refId' in data) || (data.refId is string && data.refId.size() <= 128)) &&
+        (!('title' in data) || (data.title is string && data.title.size() <= 200)) &&
+        (!('sortOrder' in data) || data.sortOrder is number) &&
+        data.dataUrl is string && data.dataUrl.size() >= 1 && data.dataUrl.size() <= 900000 &&
+        data.workspaceOwnerEmail is string && data.workspaceOwnerEmail.size() >= 3 && data.workspaceOwnerEmail.size() <= 160 &&
+        isValidStringList(data.allowedEmails, 50);
+    }
+
+    function isValidPieceRecord(data, pieceId) {
+      return data.keys().hasAll([
+          'id', 'number', 'protocol', 'title', 'format', 'channel', 'origin',
+          'requesterId', 'requesterName', 'status', 'currentVersion', 'dueDate',
+          'createdAt', 'updatedAt', 'briefing', 'approvalChain', 'currentApproverIndex',
+          'requiresAgencyApproval', 'versions', 'history', 'designSyncedAt',
+          'workspaceOwnerEmail', 'allowedEmails', 'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'number', 'protocol', 'title', 'format', 'channel', 'dimensions', 'origin',
+          'requesterId', 'requesterName', 'requesterEmail', 'clientDepartment',
+          'assignedDesignId', 'assignedDesignName', 'assignmentReason',
+          'isUrgent', 'urgencyReason', 'status', 'currentVersion', 'dueDate',
+          'createdAt', 'updatedAt', 'briefing', 'copyText', 'approvalChain',
+          'currentApproverIndex', 'requiresAgencyApproval', 'agencyStatus',
+          'versions', 'history', 'emailLogs', 'designSyncedAt', 'externalRequestId',
+          'workspaceOwnerEmail', 'allowedEmails', 'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == pieceId &&
+        data.number is number && data.number >= 1 &&
+        data.protocol is string && data.protocol.size() >= 3 && data.protocol.size() <= 64 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 300 &&
+        data.format is string && data.format.size() >= 1 && data.format.size() <= 120 &&
+        data.channel is string && data.channel.size() >= 1 && data.channel.size() <= 120 &&
+        (!('dimensions' in data) || (data.dimensions is string && data.dimensions.size() <= 120)) &&
+        data.origin in ['marketing', 'agencia'] &&
+        data.requesterId is string && data.requesterId.size() >= 1 && data.requesterId.size() <= 128 &&
+        data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 140 &&
+        (!('requesterEmail' in data) || (data.requesterEmail is string && data.requesterEmail.size() <= 160)) &&
+        (!('clientDepartment' in data) || (data.clientDepartment is string && data.clientDepartment.size() <= 140)) &&
+        (!('assignedDesignId' in data) || (data.assignedDesignId is string && data.assignedDesignId.size() <= 128)) &&
+        (!('assignedDesignName' in data) || (data.assignedDesignName is string && data.assignedDesignName.size() <= 140)) &&
+        (!('assignmentReason' in data) || (data.assignmentReason is string && data.assignmentReason.size() <= 500)) &&
+        (!('isUrgent' in data) || data.isUrgent is bool) &&
+        (!('urgencyReason' in data) || (data.urgencyReason is string && data.urgencyReason.size() <= 500)) &&
+        data.status in [
+          'pedido_design', 'em_producao', 'aguardando_aprovacao',
+          'ajustes_pedidos', 'aprovado', 'aguardando_agencia', 'concluido', 'cancelado'
+        ] &&
+        data.currentVersion is number && data.currentVersion >= 1 &&
+        data.dueDate is string && data.dueDate.size() >= 8 && data.dueDate.size() <= 32 &&
+        data.createdAt is string && data.createdAt.size() >= 8 && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() >= 8 && data.updatedAt.size() <= 64 &&
+        data.briefing is string && data.briefing.size() >= 1 && data.briefing.size() <= 8000 &&
+        (!('copyText' in data) || (data.copyText is string && data.copyText.size() <= 8000)) &&
+        isValidMapList(data.approvalChain, 20) &&
+        data.currentApproverIndex is number && data.currentApproverIndex >= 0 &&
+        data.requiresAgencyApproval is bool &&
+        (!('agencyStatus' in data) || data.agencyStatus in ['pending', 'approved', 'rejected']) &&
+        isValidMapList(data.versions, 30) &&
+        isValidMapList(data.history, 250) &&
+        (!('emailLogs' in data) || isValidMapList(data.emailLogs, 20)) &&
+        data.designSyncedAt is string && data.designSyncedAt.size() <= 64 &&
+        (!('externalRequestId' in data) || (data.externalRequestId is string && data.externalRequestId.size() <= 128)) &&
+        data.workspaceOwnerEmail is string && data.workspaceOwnerEmail.size() >= 3 && data.workspaceOwnerEmail.size() <= 160 &&
+        isValidStringList(data.allowedEmails, 50);
+    }
+
+    function isValidPieceAsset(data, assetId) {
+      return data.keys().hasAll([
+          'id', 'pieceId', 'version', 'dataUrl', 'workspaceOwnerEmail', 'allowedEmails',
+          'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'pieceId', 'version', 'dataUrl', 'workspaceOwnerEmail', 'allowedEmails',
+          'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == assetId &&
+        isValidId(data.pieceId) &&
+        data.version is number && data.version >= 1 &&
+        data.dataUrl is string && data.dataUrl.size() >= 1 && data.dataUrl.size() <= 900000 &&
+        data.workspaceOwnerEmail is string && data.workspaceOwnerEmail.size() >= 3 && data.workspaceOwnerEmail.size() <= 160 &&
+        isValidStringList(data.allowedEmails, 50);
+    }
+
+    function isValidPublicFormConfig(data, configId) {
+      return data.keys().hasAll([
+          'id', 'ownerEmail', 'companyName', 'brandWordmark', 'internalSectorName',
+          'designTeamName', 'brandPrimaryColor', 'brandAccentColor', 'formTitle',
+          'formDescription', 'serviceSlas', 'clientDepartments', 'channels',
+          'allowUrgentRequests', 'defaultExternalApproverIds', 'approvers',
+          'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerEmail', 'companyName', 'brandWordmark', 'internalSectorName',
+          'designTeamName', 'websiteUrl', 'brandPrimaryColor', 'brandAccentColor',
+          'logoDataUrl', 'formTitle', 'formDescription', 'formBannerImageUrl',
+          'formBannerTitle', 'formBannerMessage', 'serviceSlas', 'clientDepartments',
+          'channels', 'allowUrgentRequests', 'corporateEmailDomains',
+          'defaultExternalApproverIds', 'approvers', 'appearance', 'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == configId &&
+        data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 160 &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 140 &&
+        data.brandWordmark is string && data.brandWordmark.size() >= 1 && data.brandWordmark.size() <= 80 &&
+        data.internalSectorName is string && data.internalSectorName.size() >= 1 && data.internalSectorName.size() <= 100 &&
+        data.designTeamName is string && data.designTeamName.size() >= 1 && data.designTeamName.size() <= 100 &&
+        (!('websiteUrl' in data) || (data.websiteUrl is string && data.websiteUrl.size() <= 500)) &&
+        isValidHexColor(data.brandPrimaryColor) &&
+        isValidHexColor(data.brandAccentColor) &&
+        (!('logoDataUrl' in data) || (data.logoDataUrl is string && data.logoDataUrl.size() <= 300000)) &&
+        data.formTitle is string && data.formTitle.size() >= 1 && data.formTitle.size() <= 200 &&
+        data.formDescription is string && data.formDescription.size() <= 1500 &&
+        (!('formBannerImageUrl' in data) || (data.formBannerImageUrl is string && data.formBannerImageUrl.size() <= 650000)) &&
+        (!('formBannerTitle' in data) || (data.formBannerTitle is string && data.formBannerTitle.size() <= 200)) &&
+        (!('formBannerMessage' in data) || (data.formBannerMessage is string && data.formBannerMessage.size() <= 2000)) &&
+        isValidMapList(data.serviceSlas, 40) &&
+        isValidStringList(data.clientDepartments, 60) &&
+        isValidStringList(data.channels, 60) &&
+        data.allowUrgentRequests is bool &&
+        (!('corporateEmailDomains' in data) || isValidStringList(data.corporateEmailDomains, 30)) &&
+        isValidStringList(data.defaultExternalApproverIds, 20) &&
+        isValidMapList(data.approvers, 30) &&
+        (!('appearance' in data) || isValidAppearance(data.appearance));
+    }
+
+    function isValidPublicRequest(data, requestId) {
+      return data.keys().hasAll([
+          'id', 'workspaceId', 'status', 'title', 'format', 'channel',
+          'requesterCustomName', 'requesterEmail', 'isUrgent', 'dueDate',
+          'briefing', 'submittedAt', 'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'workspaceId', 'status', 'protocol', 'title', 'format', 'channel',
+          'dimensions', 'requesterCustomName', 'requesterEmail', 'clientDepartment',
+          'isUrgent', 'urgencyReason', 'dueDate', 'briefing', 'copyText', 'fileUrl',
+          'previewImage', 'submittedAt', 'importedPieceId', 'importedAt',
+          'cloudCreatedAt', 'cloudUpdatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == requestId &&
+        data.workspaceId == 'default' &&
+        data.status in ['pending', 'imported'] &&
+        (!('protocol' in data) || (data.protocol is string && data.protocol.size() <= 64)) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.format is string && data.format.size() >= 1 && data.format.size() <= 120 &&
+        data.channel is string && data.channel.size() >= 1 && data.channel.size() <= 120 &&
+        (!('dimensions' in data) || (data.dimensions is string && data.dimensions.size() <= 120)) &&
+        data.requesterCustomName is string && data.requesterCustomName.size() >= 1 && data.requesterCustomName.size() <= 120 &&
+        data.requesterEmail is string && data.requesterEmail.size() >= 3 && data.requesterEmail.size() <= 160 &&
+        (!('clientDepartment' in data) || (data.clientDepartment is string && data.clientDepartment.size() <= 120)) &&
+        data.isUrgent is bool &&
+        (!('urgencyReason' in data) || (data.urgencyReason is string && data.urgencyReason.size() <= 400)) &&
+        data.dueDate is string && data.dueDate.size() >= 8 && data.dueDate.size() <= 32 &&
+        data.briefing is string && data.briefing.size() >= 1 && data.briefing.size() <= 6000 &&
+        (!('copyText' in data) || (data.copyText is string && data.copyText.size() <= 4000)) &&
+        (!('fileUrl' in data) || (data.fileUrl is string && data.fileUrl.size() <= 500)) &&
+        (!('previewImage' in data) || (data.previewImage is string && data.previewImage.size() <= 650000)) &&
+        data.submittedAt is string && data.submittedAt.size() >= 8 && data.submittedAt.size() <= 64 &&
+        (!('importedPieceId' in data) || (data.importedPieceId is string && data.importedPieceId.size() <= 128)) &&
+        (!('importedAt' in data) || (data.importedAt is string && data.importedAt.size() <= 64));
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isBootstrappedAdmin());
+      allow list: if false;
+      allow create: if isValidId(uid) &&
+        isBootstrappedAdmin() &&
+        isValidAdminUser(incoming(), uid) &&
+        incoming().cloudCreatedAt == request.time;
+      allow update: if isValidId(uid) &&
+        isBootstrappedAdmin() &&
+        isValidAdminUser(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().cloudCreatedAt == existing().cloudCreatedAt;
+      allow delete: if isValidId(uid) && isBootstrappedAdmin();
+    }
+
+    match /publicConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if false;
+      allow create: if isValidId(configId) &&
+        isAdmin() &&
+        isValidPublicFormConfig(incoming(), configId) &&
+        incoming().cloudCreatedAt == request.time &&
+        incoming().cloudUpdatedAt == request.time;
+      allow update: if isValidId(configId) &&
+        isAdmin() &&
+        isValidPublicFormConfig(incoming(), configId) &&
+        (!('id' in existing()) || incoming().id == existing().id) &&
+        (!('ownerEmail' in existing()) || incoming().ownerEmail == existing().ownerEmail) &&
+        (
+          (!('cloudCreatedAt' in existing()) || !(existing().cloudCreatedAt is timestamp))
+            ? incoming().cloudCreatedAt == request.time
+            : incoming().cloudCreatedAt == existing().cloudCreatedAt
+        ) &&
+        incoming().cloudUpdatedAt == request.time;
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /publicRequests/{requestId} {
+      allow get: if isValidId(requestId) && isWorkspaceMember('default');
+      allow list: if isVerifiedUser() &&
+        resource.data.workspaceId == 'default' &&
+        isWorkspaceMember('default');
+      allow create: if isValidId(requestId) &&
+        isValidPublicRequest(incoming(), requestId) &&
+        incoming().status == 'pending' &&
+        !('importedPieceId' in incoming()) &&
+        !('importedAt' in incoming()) &&
+        incoming().cloudCreatedAt == request.time &&
+        incoming().cloudUpdatedAt == request.time;
+      allow update: if isValidId(requestId) &&
+        isWorkspaceMember('default') &&
+        isValidPublicRequest(incoming(), requestId) &&
+        incoming().id == existing().id &&
+        incoming().workspaceId == existing().workspaceId &&
+        incoming().cloudCreatedAt == existing().cloudCreatedAt &&
+        incoming().cloudUpdatedAt == request.time &&
+        existing().status == 'pending' &&
+        incoming().status == 'imported' &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'importedPieceId', 'importedAt', 'cloudUpdatedAt'
+        ]);
+      allow delete: if isValidId(requestId) && isWorkspaceAdmin('default');
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && (
+        isAdmin() ||
+        (isVerifiedUser() && resource != null && (
+          ('ownerEmail' in existing() && existing().ownerEmail == request.auth.token.email) ||
+          ('adminEmails' in existing() && request.auth.token.email in existing().adminEmails) ||
+          ('teamEmails' in existing() && request.auth.token.email in existing().teamEmails)
+        ))
+      );
+      allow list: if isVerifiedUser() && (
+        request.auth.token.email == 'dryandantas7@gmail.com' ||
+        request.auth.token.email == 'mauriciopdas@gmail.com' ||
+        resource.data.ownerEmail == request.auth.token.email ||
+        request.auth.token.email in resource.data.adminEmails ||
+        request.auth.token.email in resource.data.teamEmails
+      );
+      allow create: if isValidId(workspaceId) &&
+        isAdmin() &&
+        isValidWorkspace(incoming(), workspaceId) &&
+        incoming().ownerEmail == request.auth.token.email &&
+        incoming().cloudCreatedAt == request.time &&
+        incoming().cloudUpdatedAt == request.time;
+      allow update: if isValidId(workspaceId) &&
+        isValidWorkspace(incoming(), workspaceId) &&
+        (!('id' in existing()) || incoming().id == existing().id) &&
+        (!('ownerEmail' in existing()) || incoming().ownerEmail == existing().ownerEmail) &&
+        (
+          (!('cloudCreatedAt' in existing()) || !(existing().cloudCreatedAt is timestamp))
+            ? incoming().cloudCreatedAt == request.time
+            : incoming().cloudCreatedAt == existing().cloudCreatedAt
+        ) &&
+        incoming().cloudUpdatedAt == request.time && (
+          isWorkspaceAdmin(workspaceId) ||
+          (
+            isWorkspaceMember(workspaceId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['nextNumber', 'cloudUpdatedAt']) &&
+            incoming().nextNumber >= existing().nextNumber
+          )
+        );
+      allow delete: if isValidId(workspaceId) && isBootstrappedAdmin();
+
+      match /private/{vaultId} {
+        allow get: if isValidId(workspaceId) && isValidId(vaultId) && isWorkspaceAdmin(workspaceId);
+        allow list: if false;
+        allow create: if isValidId(workspaceId) && isValidId(vaultId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidPrivateVault(incoming(), vaultId) &&
+          incoming().cloudCreatedAt == request.time &&
+          incoming().cloudUpdatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(vaultId) &&
+          isWorkspaceAdmin(workspaceId) &&
+          isValidPrivateVault(incoming(), vaultId) &&
+          (!('id' in existing()) || incoming().id == existing().id) &&
+          (!('workspaceOwnerEmail' in existing()) || incoming().workspaceOwnerEmail == existing().workspaceOwnerEmail) &&
+          (
+            (!('cloudCreatedAt' in existing()) || !(existing().cloudCreatedAt is timestamp))
+              ? incoming().cloudCreatedAt == request.time
+              : incoming().cloudCreatedAt == existing().cloudCreatedAt
+          ) &&
+          incoming().cloudUpdatedAt == request.time;
+        allow delete: if isValidId(workspaceId) && isValidId(vaultId) && isBootstrappedAdmin();
+      }
+
+      match /assets/{assetId} {
+        allow get: if isValidId(workspaceId) && isValidId(assetId) && isWorkspaceMember(workspaceId);
+        allow list: if isVerifiedUser() && (
+          request.auth.token.email == 'dryandantas7@gmail.com' ||
+        request.auth.token.email == 'mauriciopdas@gmail.com' ||
+          resource.data.workspaceOwnerEmail == request.auth.token.email ||
+          request.auth.token.email in resource.data.allowedEmails
+        );
+        allow create: if isValidId(workspaceId) && isValidId(assetId) &&
+          isWorkspaceMember(workspaceId) &&
+          isValidWorkspaceAsset(incoming(), assetId) &&
+          incoming().cloudCreatedAt == request.time &&
+          incoming().cloudUpdatedAt == request.time && (
+            isWorkspaceAdmin(workspaceId) ||
+            incoming().kind == 'avatar'
+          );
+        allow update: if isValidId(workspaceId) && isValidId(assetId) &&
+          isValidWorkspaceAsset(incoming(), assetId) &&
+          (!('id' in existing()) || incoming().id == existing().id) &&
+          (!('workspaceOwnerEmail' in existing()) || incoming().workspaceOwnerEmail == existing().workspaceOwnerEmail) &&
+          (
+            (!('cloudCreatedAt' in existing()) || !(existing().cloudCreatedAt is timestamp))
+              ? incoming().cloudCreatedAt == request.time
+              : incoming().cloudCreatedAt == existing().cloudCreatedAt
+          ) &&
+          incoming().cloudUpdatedAt == request.time && (
+            isWorkspaceAdmin(workspaceId) ||
+            (
+              isWorkspaceMember(workspaceId) &&
+              existing().kind == 'avatar' &&
+              incoming().kind == 'avatar' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['dataUrl', 'cloudUpdatedAt'])
+            )
+          );
+        allow delete: if isValidId(workspaceId) && isValidId(assetId) && isWorkspaceAdmin(workspaceId);
+      }
+
+      match /pieces/{pieceId} {
+        allow get: if isValidId(workspaceId) && isValidId(pieceId) && isWorkspaceMember(workspaceId);
+        allow list: if isVerifiedUser() && (
+          request.auth.token.email == 'dryandantas7@gmail.com' ||
+        request.auth.token.email == 'mauriciopdas@gmail.com' ||
+          resource.data.workspaceOwnerEmail == request.auth.token.email ||
+          request.auth.token.email in resource.data.allowedEmails
+        );
+        allow create: if isValidId(workspaceId) && isValidId(pieceId) &&
+          isWorkspaceMember(workspaceId) &&
+          isValidPieceRecord(incoming(), pieceId) &&
+          incoming().cloudCreatedAt == request.time &&
+          incoming().cloudUpdatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(pieceId) &&
+          isValidPieceRecord(incoming(), pieceId) &&
+          (!('id' in existing()) || incoming().id == existing().id) &&
+          (!('workspaceOwnerEmail' in existing()) || incoming().workspaceOwnerEmail == existing().workspaceOwnerEmail) &&
+          (
+            (!('cloudCreatedAt' in existing()) || !(existing().cloudCreatedAt is timestamp))
+              ? incoming().cloudCreatedAt == request.time
+              : incoming().cloudCreatedAt == existing().cloudCreatedAt
+          ) &&
+          incoming().cloudUpdatedAt == request.time && (
+            isWorkspaceAdmin(workspaceId) ||
+            (
+              isWorkspaceMember(workspaceId) &&
+              existing().status != 'cancelado' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'currentVersion', 'approvalChain', 'currentApproverIndex',
+                'agencyStatus', 'versions', 'history', 'emailLogs', 'updatedAt',
+                'designSyncedAt', 'allowedEmails', 'cloudUpdatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(workspaceId) && isValidId(pieceId) && isWorkspaceAdmin(workspaceId);
+      }
+
+      match /pieceAssets/{assetId} {
+        allow get: if isValidId(workspaceId) && isValidId(assetId) && isWorkspaceMember(workspaceId);
+        allow list: if isVerifiedUser() && (
+          request.auth.token.email == 'dryandantas7@gmail.com' ||
+        request.auth.token.email == 'mauriciopdas@gmail.com' ||
+          resource.data.workspaceOwnerEmail == request.auth.token.email ||
+          request.auth.token.email in resource.data.allowedEmails
+        );
+        allow create: if isValidId(workspaceId) && isValidId(assetId) &&
+          isWorkspaceMember(workspaceId) &&
+          isValidPieceAsset(incoming(), assetId) &&
+          incoming().cloudCreatedAt == request.time &&
+          incoming().cloudUpdatedAt == request.time;
+        allow update: if isValidId(workspaceId) && isValidId(assetId) &&
+          isValidPieceAsset(incoming(), assetId) &&
+          (!('id' in existing()) || incoming().id == existing().id) &&
+          (!('workspaceOwnerEmail' in existing()) || incoming().workspaceOwnerEmail == existing().workspaceOwnerEmail) &&
+          (
+            (!('cloudCreatedAt' in existing()) || !(existing().cloudCreatedAt is timestamp))
+              ? incoming().cloudCreatedAt == request.time
+              : incoming().cloudCreatedAt == existing().cloudCreatedAt
+          ) &&
+          incoming().cloudUpdatedAt == request.time &&
+          isWorkspaceMember(workspaceId);
+        allow delete: if isValidId(workspaceId) && isValidId(assetId) && isWorkspaceAdmin(workspaceId);
+      }
+    }
+  }
+}

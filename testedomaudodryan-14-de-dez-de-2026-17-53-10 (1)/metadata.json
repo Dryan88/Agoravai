@@ -1,0 +1,6 @@
+{
+  "name": "Zaaz Nordeste · Painel de Aprovação",
+  "description": "Plataforma integrada de solicitações, aprovação sequencial e controle de peças de comunicação entre Marketing, Design e Agência Parceira da Zaaz Nordeste.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
